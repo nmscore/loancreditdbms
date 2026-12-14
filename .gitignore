@@ -1,0 +1,8 @@
+loan_approval.db
+*.pyc
+__pycache__/
+/.venv/
+.env
+.env.*
+!.env.example
+/.pytest_cache/
