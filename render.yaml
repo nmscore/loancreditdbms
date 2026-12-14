@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: loan-credit-dbms
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: RENDER_DISK_PATH
+        value: /var/data
+    disk:
+      name: loan-data
+      mountPath: /var/data
+      sizeGB: 1

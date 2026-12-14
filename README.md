@@ -1,6 +1,17 @@
 # Loan & Credit Approval System
 
+## Live links
+
+- **GitHub Pages demo:** https://nmscore.github.io/loancreditdbms/
+- **Real FastAPI backend:** Deploy using the included `render.yaml` blueprint, then add the Render URL here.
+
+The Pages demo runs entirely in the browser with local demo data. It demonstrates applicant/admin workflows but does not replace the FastAPI, authentication, and SQLite backend.
+
 A working FastAPI application for assessing loan or credit-card applications and storing decisions in SQLite.
+
+## Render deployment
+
+The repository includes `Dockerfile` and `render.yaml`. Connect the GitHub repository in Render as a Blueprint service. Render will use the Dockerfile, run `/health`, and mount persistent SQLite storage at `/var/data`.
 
 ## Run
 

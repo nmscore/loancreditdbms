@@ -1,6 +1,8 @@
 from fastapi.testclient import TestClient
 
 from backend.backend.main import app
+from database.database import SessionLocal
+from database import models
 
 
 client = TestClient(app)
@@ -74,6 +76,15 @@ def test_detailed_decision_and_hard_rejection():
 
 
 def test_applicant_and_admin_interfaces_are_separate():
+    db = SessionLocal()
+    stale = db.query(models.User).filter(models.User.email == "separate.applicant@example.com").first()
+    if stale:
+        db.query(models.UserSession).filter(models.UserSession.user_id == stale.id).delete()
+        db.query(models.Application).filter(models.Application.owner_id == stale.id).delete()
+        db.delete(stale)
+        db.commit()
+    db.close()
+
     applicant = TestClient(app)
     registration = applicant.post("/register", data={
         "full_name": "Separate Applicant",
