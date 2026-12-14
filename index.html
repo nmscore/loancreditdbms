@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Loan Credit DBMS</title>
+  <style>
+    :root{--ink:#18251d;--green:#173d2d;--accent:#1f6a49;--paper:#fff;--bg:#edf1ed;--line:#d5ddd6}
+    *{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink)}
+    header{height:68px;background:var(--green);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 28px}header h1{font-size:18px;margin:0}
+    button{border:0;border-radius:6px;cursor:pointer}header button,.secondary{background:transparent;border:1px solid #a5b9ad;color:white;padding:8px 12px}
+    .page{min-height:calc(100vh - 68px);display:grid;place-items:center;padding:20px}.card{width:min(430px,100%);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:30px}
+    h2{margin:0 0 8px}.muted{color:#667268}.field{display:flex;flex-direction:column;margin-bottom:10px}.field label{font-size:12px;font-weight:700;margin-bottom:5px}.field input,.field select,.toolbar input,.toolbar select{height:40px;border:1px solid #bfcac1;border-radius:6px;padding:8px;width:100%}
+    .primary{width:100%;height:44px;background:var(--accent);color:white;font-weight:700}.error{color:#9e3f37}.demo{background:#f2f5f2;padding:10px;border-radius:6px;font-size:12px;margin-top:16px}.shell{max-width:1280px;margin:24px auto;padding:0 20px}.grid{display:grid;grid-template-columns:380px 1fr;gap:20px}.panel{background:white;border:1px solid var(--line);border-radius:8px;padding:20px}.panel h2{font-size:16px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);color:#667268}td{padding:10px 8px;border-bottom:1px solid #edf0ed}.approved{color:#1f6a49;font-weight:700}.rejected{color:#9e3f37;font-weight:700}.review{color:#9a6810;font-weight:700}.delete{background:#faefed;color:#9e3f37;padding:6px 9px}.toolbar{display:flex;gap:10px;margin-bottom:16px}.toolbar input{flex:1}.result{display:none;margin-top:12px;padding:12px;border-left:4px solid var(--accent);background:#edf5f0}.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media(max-width:850px){.grid{grid-template-columns:1fr}.split{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    const app=document.querySelector('#app');
+    const store={get:(k,d)=>JSON.parse(localStorage.getItem(k)||JSON.stringify(d)),set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
+    let session=store.get('lc_session',null);
+    let applications=store.get('lc_applications',[]);
+
+    function escapeHtml(value){const el=document.createElement('span');el.textContent=String(value??'');return el.innerHTML}
+    function header(title){return `<header><h1>${title}</h1><button onclick="logout()">Sign out</button></header>`}
+
+    function login(){app.innerHTML=`<main class="page"><section class="card"><h2>Credit Approval Portal</h2><p class="muted">GitHub Pages demo</p><div id="loginError"></div><div class="field"><label>Email</label><input id="email" type="email" value="applicant.demo@example.com"></div><div class="field"><label>Password</label><input id="password" type="password" value="Demo@1234"></div><button class="primary" onclick="signIn()">Sign in</button><div class="demo"><strong>Demo accounts</strong><br>Applicant: applicant.demo@example.com / Demo@1234<br>Admin: admin@credit.local / Admin@123</div></section></main>`}
+
+    function signIn(){const email=document.querySelector('#email').value.trim().toLowerCase();const password=document.querySelector('#password').value;if(email==='admin@credit.local'&&password==='Admin@123'){session={role:'admin',name:'System Administrator',email};store.set('lc_session',session);admin();}else if(email==='applicant.demo@example.com'&&password==='Demo@1234'){session={role:'applicant',name:'Demo Applicant',email};store.set('lc_session',session);applicant();}else document.querySelector('#loginError').innerHTML='<p class="error">Use a demo account shown below.</p>'}
+    function logout(){session=null;store.set('lc_session',null);login()}
+
+    function applicant(){app.innerHTML=`${header('Applicant portal')}<main class="shell"><div class="grid"><section class="panel"><h2>New application</h2><form id="loanForm">
+      <div class="field"><label>Applicant name</label><input name="name" value="Demo Applicant" required></div><div class="split"><div class="field"><label>Age</label><input name="age" type="number" min="18" max="100" value="34"></div><div class="field"><label>Annual income</label><input name="income" type="number" min="1" value="72000"></div></div>
+      <div class="split"><div class="field"><label>Loan amount</label><input name="loan" type="number" min="1" value="28000"></div><div class="field"><label>Loan term (months)</label><input name="term" type="number" min="1" value="36"></div></div>
+      <div class="split"><div class="field"><label>Credit score</label><input name="score" type="number" min="300" max="850" value="720"></div><div class="field"><label>Credit history</label><input name="history" type="number" min="0" max="1" step="0.1" value="0.9"></div></div>
+      <div class="split"><div class="field"><label>Account balance</label><input name="balance" type="number" min="0" value="18000"></div><div class="field"><label>Monthly liabilities</label><input name="liabilities" type="number" min="0" value="300"></div></div>
+      <div class="split"><div class="field"><label>Missed payments</label><input name="missed" type="number" min="0" value="0"></div><div class="field"><label>Prior defaults</label><input name="defaults" type="number" min="0" value="0"></div></div>
+      <div class="split"><div class="field"><label>Employment months</label><input name="employment" type="number" min="0" value="36"></div><div class="field"><label>Loan purpose</label><select name="purpose"><option>Education</option><option>Home</option><option>Vehicle</option><option>Business</option><option>Personal</option></select></div></div>
+      <button class="primary">Submit application</button></form><div id="result" class="result"></div></section><section class="panel"><h2>My applications</h2><div id="myRows"></div></section></div></main>`;
+      document.querySelector('#loanForm').addEventListener('submit',submitLoan);renderApplicant()}
+
+    function submitLoan(event){event.preventEvent?.();event.preventDefault();const fd=new FormData(event.target);const f=Object.fromEntries(fd.entries());const income=Number(f.income),loan=Number(f.loan),term=Number(f.term),liabilities=Number(f.liabilities),balance=Number(f.balance),score=Number(f.score),history=Number(f.history),missed=Number(f.missed),defaults=Number(f.defaults);const monthly=loan/term;const dti=(liabilities+monthly)/(income/12);let probability=0.15+(score>=740?.22:score>=670?.16:score>=580?.07:0)+(dti<=.36?.22:dti<=.5?.11:0)+(history>=.8?.12:history>=.5?.05:0)+(balance/(monthly+liabilities)>=6?.12:balance/(monthly+liabilities)>=3?.07:0)+(income/loan>=1.5?.10:income/loan>=1?.05:0)+(Number(f.employment)>=24?.07:Number(f.employment)>=6?.04:0)+(missed===0?.04:0)+(defaults===0?.04:0);probability=Math.max(.05,Math.min(.95,probability));let prediction='Manual Review',risk='Medium';if(score<580||defaults>=2||missed>=4||dti>.60||income/loan<.5){prediction='Rejected';probability=Math.min(probability,.35);risk='High'}else if(probability>=.68){prediction='Approved';risk=probability>=.78?'Low':'Medium'}else if(probability<.50){prediction='Rejected';risk='High'}const reasons=[dti<=.36?'Debt-to-income ratio is healthy':'Debt-to-income ratio is elevated',score>=670?'Credit score is acceptable':'Credit score requires review',balance/(monthly+liabilities)>=3?'Adequate liquid reserve':'Low liquid reserve'];const item={id:Date.now(),owner:session.email,name:f.name,income,loan,score,dti,risk,prediction,probability,reasons,created:new Date().toLocaleString()};applications.unshift(item);store.set('lc_applications',applications);const result=document.querySelector('#result');result.style.display='block';result.innerHTML=`<strong>${prediction}</strong> - ${(probability*100).toFixed(1)}% approval probability<br><small>DTI ${(dti*100).toFixed(1)}% | Risk: ${risk}</small>`;renderApplicant()}
+
+    function renderApplicant(){const mine=applications.filter(a=>a.owner===session.email);const rows=document.querySelector('#myRows');if(!rows)return;rows.innerHTML=mine.length?`<table><thead><tr><th>Loan</th><th>Decision</th><th>Probability</th><th>DTI</th><th>Risk</th></tr></thead><tbody>${mine.map(a=>`<tr><td>$${a.loan.toLocaleString()}</td><td class="${a.prediction==='Approved'?'approved':a.prediction==='Rejected'?'rejected':'review'}">${a.prediction}</td><td>${(a.probability*100).toFixed(1)}%</td><td>${(a.dti*100).toFixed(1)}%</td><td>${a.risk}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">No applications submitted yet.</p>'}
+
+    function admin(){app.innerHTML=`${header('Administrator portal')}<main class="shell"><section class="panel"><h2>All applications</h2><div class="toolbar"><input id="search" placeholder="Search applicant"><select id="filter"><option value="">All decisions</option><option>Approved</option><option>Rejected</option><option>Manual Review</option></select></div><div class="table-wrap"><table><thead><tr><th>ID</th><th>Applicant</th><th>Credit score</th><th>DTI</th><th>Risk</th><th>Decision</th><th>Probability</th><th>Reasons</th><th>Action</th></tr></thead><tbody id="adminRows"></tbody></table></div></section></main>`;document.querySelector('#search').oninput=renderAdmin;document.querySelector('#filter').onchange=renderAdmin;renderAdmin()}
+    function renderAdmin(){const term=document.querySelector('#search').value.toLowerCase(),filter=document.querySelector('#filter').value;const rows=applications.filter(a=>(!term||a.name.toLowerCase().includes(term))&&(!filter||a.prediction===filter));document.querySelector('#adminRows').innerHTML=rows.length?rows.map(a=>`<tr><td>${a.id}</td><td>${escapeHtml(a.name)}</td><td>${a.score}</td><td>${(a.dti*100).toFixed(1)}%</td><td>${a.risk}</td><td class="${a.prediction==='Approved'?'approved':a.prediction==='Rejected'?'rejected':'review'}">${a.prediction}</td><td>${(a.probability*100).toFixed(1)}%</td><td>${a.reasons.map(escapeHtml).join('<br>')}</td><td><button class="delete" onclick="deleteApp(${a.id})">Delete</button></td></tr>`).join(''):'<tr><td colspan="9">No matching applications</td></tr>'}
+    function deleteApp(id){if(confirm('Delete this demo application?')){applications=applications.filter(a=>a.id!==id);store.set('lc_applications',applications);renderAdmin()}}
+
+    if(session?.role==='admin')admin();else if(session?.role==='applicant')applicant();else login();
+  </script>
+</body>
+</html>
